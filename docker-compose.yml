@@ -1,0 +1,12 @@
+# Optional alternative to Postgres.app:  docker compose up -d
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: omvrti
+      POSTGRES_PASSWORD: omvrti
+      POSTGRES_DB: omvrti
+    ports: ["5432:5432"]
+    volumes: [omvrti-pg:/var/lib/postgresql/data]
+volumes:
+  omvrti-pg:

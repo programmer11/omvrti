@@ -1,0 +1,19 @@
+{
+  "name": "omvrti",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Omvrti MVP - capture 8 productivity signals into one database (Phase 1: mobile app + API)",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev": "npm run dev -w @omvrti/api",
+    "dev:api": "npm run dev -w @omvrti/api",
+    "dev:mobile": "npm run web -w @omvrti/mobile",
+    "db:migrate": "npm run db:migrate -w @omvrti/api",
+    "db:seed": "npm run db:seed -w @omvrti/api",
+    "db:reset": "npm run db:reset -w @omvrti/api",
+    "doctor": "npm run doctor -w @omvrti/api",
+    "test": "npm run test -w @omvrti/api",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": { "node": ">=20" }
+}
