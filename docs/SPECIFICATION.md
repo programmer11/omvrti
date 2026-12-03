@@ -39,4 +39,4 @@ architecture level only. See [DECISIONS_AND_LIMITATIONS.md](DECISIONS_AND_LIMITA
 | R5 | ✅ Done | [DESIGN.md](DESIGN.md): stack, alternatives, architecture, database design. |
 | R6 | ✅ Done | npm-workspaces monorepo; all logic in `apps/api`; types/schemas/catalog/API client in `packages/shared`, used by API and app. |
 | R7 | ✅ Done | [AI_DEVELOPMENT.md](AI_DEVELOPMENT.md), [`CLAUDE.md`](../CLAUDE.md), [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md), CI + Claude PR review workflows. |
-| R8 | 🟡 Partly done | Working MVP ✅ · GitHub ✅ (`programmer11/omvrti`, private) · architecture diagram + DB design ✅ ([DESIGN.md](DESIGN.md)) · **live demo: script ready ([DEMO.md](DEMO.md)), video not yet recorded**. |
+| R8 | ✅ Done | Working MVP ✅ · GitHub ✅ (`programmer11/omvrti`, private) · architecture diagram + DB design ✅ ([DESIGN.md](DESIGN.md)) · demo video ✅ ([demo/omvrti-demo.mp4](demo/omvrti-demo.mp4)) · live demo script ([DEMO.md](DEMO.md)). |

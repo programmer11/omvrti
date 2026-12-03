@@ -14,7 +14,7 @@ for but not built. See [docs/DECISIONS_AND_LIMITATIONS.md](docs/DECISIONS_AND_LI
 | Design: architecture diagram, data flows, database design, stack choices | [docs/DESIGN.md](docs/DESIGN.md) · [original proposal PDF](docs/original/OmvrtiDesign.pdf) |
 | Decisions and known limitations | [docs/DECISIONS_AND_LIMITATIONS.md](docs/DECISIONS_AND_LIMITATIONS.md) |
 | AI-native development + code review log | [docs/AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md) · [docs/REVIEW_CHECKLIST.md](docs/REVIEW_CHECKLIST.md) · [CLAUDE.md](CLAUDE.md) |
-| Live demo: script, and video once recorded | [docs/DEMO.md](docs/DEMO.md) |
+| Demo video (2 min, narrated) and live demo script | [docs/demo/omvrti-demo.mp4](docs/demo/omvrti-demo.mp4) · [docs/DEMO.md](docs/DEMO.md) |
 
 ---
 

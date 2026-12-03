@@ -1,7 +1,8 @@
 # Omvrti: live demo
 
-**Demo video:** _not recorded yet._ Once recorded, add it as described in
-[§ Recording and adding the video](#recording-and-adding-the-video) and replace this line with the link.
+**Demo video:** ▶ [demo/omvrti-demo.mp4](demo/omvrti-demo.mp4) (2 min, narrated). It is generated
+automatically by [demo/record-demo.mjs](demo/record-demo.mjs); see [demo/README.md](demo/README.md).
+The script below is for presenting live, including a real Siri capture.
 
 Target length: **6–7 minutes**. Everything below works in demo mode with no provider
 credentials. Steps marked **(live)** need one real signal connected (Siri is the easiest; see § Prep).
