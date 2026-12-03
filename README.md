@@ -6,6 +6,16 @@ it in **one PostgreSQL database**. Phase 1 is a mobile app (Expo / React Native,
 browser) on top of a headless, API-first backend. Phase 2 (Teams tab, Glean action) is designed
 for but not built. See [docs/DECISIONS_AND_LIMITATIONS.md](docs/DECISIONS_AND_LIMITATIONS.md).
 
+## Documentation
+
+| Deliverable | Document |
+|---|---|
+| Specification (original + requirement traceability) | [docs/SPECIFICATION.md](docs/SPECIFICATION.md) · [original PDF](docs/original/omvrti-Spec.pdf) |
+| Design: architecture diagram, data flows, database design, stack choices | [docs/DESIGN.md](docs/DESIGN.md) · [original proposal PDF](docs/original/OmvrtiDesign.pdf) |
+| Decisions and known limitations | [docs/DECISIONS_AND_LIMITATIONS.md](docs/DECISIONS_AND_LIMITATIONS.md) |
+| AI-native development + code review log | [docs/AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md) · [docs/REVIEW_CHECKLIST.md](docs/REVIEW_CHECKLIST.md) · [CLAUDE.md](CLAUDE.md) |
+| Live demo: script, and video once recorded | [docs/DEMO.md](docs/DEMO.md) |
+
 ---
 
 ## Quick start (about 3 minutes)
@@ -37,45 +47,17 @@ real connectors switch on (see [Connecting real providers](#connecting-real-prov
 
 ---
 
-## Architecture
+## Architecture and database (summary)
 
-```mermaid
-flowchart TB
-  subgraph UI["Presentation layer"]
-    M["Phase 1: Mobile app<br/>Expo / React Native (+ web)"]
-    T["Phase 2: Teams tab (future)"]:::future
-    G["Phase 2: Glean action (future)"]:::future
-  end
-  subgraph Shared["packages/shared"]
-    S["Signal catalog · zod schemas · typed API client"]
-  end
-  subgraph API["apps/api: Fastify + TypeScript"]
-    A["Auth (bcrypt + JWT) · REST /v1/*"]
-    W["Webhooks: Slack HMAC · Graph clientState · Google channel token"]
-    C["Connectors (8): OAuth · subscriptions · IMAP IDLE · capture tokens"]
-    Q["In-process queue (retries, backoff)"]
-    P["Pipeline: resolve → normalize → dedupe insert → trace"]
-    D["/debug dashboard + simulator"]
-  end
-  DB[("PostgreSQL<br/>users · signal_connections · captured_signals · ingestion_events")]
-  EXT["Slack · Microsoft Graph · Google Calendar · iCloud IMAP · iOS Shortcuts / Android"]
+A **headless, API-first monorepo**. One Fastify API (`apps/api`) owns auth, the 8 connectors, the
+ingestion pipeline and storage. The Expo app is a thin client over `packages/shared` (signal
+catalog, zod contracts, typed API client), which a Phase 2 Teams tab or Glean action would reuse unchanged.
+PostgreSQL holds four tables: `users`, `signal_connections` (encrypted tokens + status),
+`captured_signals` (normalized text + raw JSONB, deduplicated) and `ingestion_events` (debug trace).
 
-  M --> S --> A
-  T -.-> S
-  G -.-> A
-  EXT -- webhooks / IDLE / capture --> W --> Q --> P --> DB
-  C <--> EXT
-  A --> DB
-  D --> DB
-  classDef future stroke-dasharray: 5 5,opacity:0.6
-```
+➡️ **Architecture diagram, data flows, full database design and technology choices: [docs/DESIGN.md](docs/DESIGN.md)**
 
-**Reuse across phases.** All business logic lives in `apps/api`. All contracts (types, zod
-schemas, the signal catalog, the typed API client) live in `packages/shared`, which the API and
-the mobile app import directly as TypeScript source. A Phase 2 Teams tab would be another thin UI
-importing `@omvrti/shared`, and a Glean action would be an OpenAPI description of the same `/v1` endpoints.
-
-### Repository layout
+## Repository layout
 
 ```
 omvrti/
@@ -98,73 +80,6 @@ omvrti/
 ├── docs/DECISIONS_AND_LIMITATIONS.md
 ├── .env.example · docker-compose.yml · .vscode/launch.json
 ```
-
-### Tech stack and alternatives
-
-| Layer | Choice | Why | Alternatives considered |
-|---|---|---|---|
-| Mobile | **React Native (Expo)** | One codebase for iOS/Android/web, shares TS types with the API | Flutter (no TS sharing), native Swift/Kotlin (2× effort) |
-| Backend | **Node + Fastify + TypeScript** | Handles webhook concurrency well, one language end to end, Teams SDKs are JS | Python/FastAPI (breaks shared types) |
-| Database | **PostgreSQL** | Relational integrity for users/tokens, JSONB for 8 payload shapes, pgvector later | MongoDB (weaker integrity), Firebase (weak cross-signal SQL) |
-| Data access | **Plain SQL (`pg`)** | What you read is what runs; easiest to debug | Prisma/Drizzle (more abstraction) |
-| Auth | **Built-in bcrypt + JWT** | Nothing external to set up, every step visible | Clerk/Auth0 (planned swap; isolated in `auth/`) |
-| Queue | **In-process queue** | No Redis to run at 100 users; idempotent inserts make retries safe | BullMQ + Redis (same `JobQueue` interface), Kafka (overkill) |
-| Validation | **zod** (shared) | One schema gives both runtime validation and TS types, used on both sides | JSON Schema / class-validator |
-
----
-
-## Database design
-
-Defined in [`apps/api/src/db/migrations/001_init.sql`](apps/api/src/db/migrations/001_init.sql).
-
-```mermaid
-erDiagram
-  users ||--o{ signal_connections : has
-  users ||--o{ captured_signals : owns
-  signal_connections ||--o{ captured_signals : produced
-  users ||--o{ ingestion_events : traced
-  users {
-    uuid id PK
-    varchar email UK
-    varchar full_name
-    text password_hash
-    varchar auth_provider_id UK "local:<email>; later SSO ids"
-  }
-  signal_connections {
-    uuid id PK
-    uuid user_id FK
-    varchar signal_type "8 values, CHECK"
-    varchar status "connected|disconnected|error"
-    text access_token_encrypted "AES-256-GCM"
-    text refresh_token_encrypted
-    varchar webhook_subscription_id "Graph sub / Google channel"
-    bool is_demo
-    jsonb metadata "account, syncToken, expiry, clientState"
-    text last_error
-  }
-  captured_signals {
-    uuid id PK
-    uuid user_id FK
-    uuid connection_id FK
-    varchar category "messaging|email|voice|calendar"
-    varchar source
-    varchar external_event_id "UNIQUE(user,source,ext_id) = dedupe"
-    text summary_text "normalized, searchable"
-    jsonb raw_payload "full provider payload"
-    timestamptz occurred_at
-  }
-  ingestion_events {
-    bigserial id PK
-    varchar stage "received|queued|resolved|stored|duplicate|failed|..."
-    varchar job_id
-    varchar request_id
-    text message
-    jsonb detail
-  }
-```
-
-The schema follows the design doc, plus `is_demo`, `metadata`, `last_error` and `connected_at` on
-connections, a `password_hash` for built-in auth, and the `ingestion_events` trace table.
 
 ---
 
