@@ -107,6 +107,8 @@ export const VoiceCaptureBody = z.object({
   occurredAt: z.string().datetime({ offset: true }).optional(),
   /** Optional client-generated id for idempotency (retries won't duplicate) */
   clientId: z.string().max(200).optional(),
+  /** Capture token, as an alternative to the Authorization header (easier in iOS Shortcuts) */
+  token: z.string().max(200).optional(),
 });
 export type VoiceCaptureBody = z.input<typeof VoiceCaptureBody>;
 

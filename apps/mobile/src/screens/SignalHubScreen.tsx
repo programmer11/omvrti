@@ -146,8 +146,8 @@ function SignalCard({
 
       {showMailForm && !connected && (
         <View style={{ marginTop: 10 }}>
-          <Input label="iCloud email" value={mail.email} onChangeText={(email) => setMail({ ...mail, email })} keyboardType="email-address" />
-          <Input label="App-specific password" value={mail.appPassword} onChangeText={(appPassword) => setMail({ ...mail, appPassword })} secureTextEntry placeholder="appleid.apple.com → App-Specific Passwords" />
+          <Input label="Email (iCloud or Gmail)" value={mail.email} onChangeText={(email) => setMail({ ...mail, email })} keyboardType="email-address" />
+          <Input label="App-specific password" value={mail.appPassword} onChangeText={(appPassword) => setMail({ ...mail, appPassword })} secureTextEntry placeholder="iCloud: appleid.apple.com · Gmail: myaccount.google.com/apppasswords" />
           <View style={styles.actions}>
             <Button small title="Connect" onPress={() => connect(false)} loading={busy === 'connect'} />
             <Button small variant="secondary" title="Use demo mode" onPress={() => connect(true)} />

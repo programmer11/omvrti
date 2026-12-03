@@ -69,3 +69,13 @@ describe('voice', () => {
     expect(connectors.siri.normalize({ text: '' })).toBeNull();
   });
 });
+
+describe('apple_mail IMAP host selection', () => {
+  it('routes Gmail to imap.gmail.com and everything else to iCloud', async () => {
+    const { imapHostFor } = await import('../src/connectors/appleMail');
+    expect(imapHostFor('someone@gmail.com')).toBe('imap.gmail.com');
+    expect(imapHostFor('Someone@GoogleMail.com')).toBe('imap.gmail.com');
+    expect(imapHostFor('someone@icloud.com')).toBe('imap.mail.me.com');
+    expect(imapHostFor('someone@example.org')).toBe('imap.mail.me.com');
+  });
+});

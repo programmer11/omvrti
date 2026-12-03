@@ -121,6 +121,13 @@ export async function exchangeCode(provider: OAuthProvider, code: string): Promi
     client_id: config.GOOGLE_CLIENT_ID!, client_secret: config.GOOGLE_CLIENT_SECRET!, code, redirect_uri,
     grant_type: 'authorization_code',
   });
+  // Google's consent screen shows each permission as a checkbox; users can untick the calendar one.
+  // Catch that here with a clear message instead of a confusing 403 later in the webhook setup.
+  const granted = String(j.scope ?? '').split(' ');
+  const missing = SCOPES.gcal!.filter((s) => s.startsWith('https://') && !granted.includes(s));
+  if (missing.length) {
+    throw new Error(`Google sign-in worked, but calendar access was not granted (missing: ${missing.join(', ')}). Connect again and tick "See and download any calendar you can access" on Google's consent screen.`);
+  }
   let email: string | undefined;
   if (j.id_token) {
     const decoded = jwt.decode(j.id_token) as { email?: string } | null; // from Google over TLS; no need to verify here

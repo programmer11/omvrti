@@ -15,6 +15,19 @@ import { pick, rid, toIso, truncate, type Connector } from './types';
 export const DEFAULT_IMAP_HOST = 'imap.mail.me.com';
 export const DEFAULT_IMAP_PORT = 993;
 
+/** IMAP server for well-known mail domains (accounts people read in Apple Mail). Defaults to iCloud. */
+const IMAP_HOSTS_BY_DOMAIN: Record<string, string> = {
+  'gmail.com': 'imap.gmail.com',
+  'googlemail.com': 'imap.gmail.com',
+  'icloud.com': DEFAULT_IMAP_HOST,
+  'me.com': DEFAULT_IMAP_HOST,
+  'mac.com': DEFAULT_IMAP_HOST,
+};
+export function imapHostFor(email: string): string {
+  const domain = email.split('@').pop()?.toLowerCase() ?? '';
+  return IMAP_HOSTS_BY_DOMAIN[domain] ?? DEFAULT_IMAP_HOST;
+}
+
 const watchers = new Map<string, ImapFlow>();
 /** Clients we closed on purpose (disconnect / reconnect): their 'close' must NOT trigger a reconnect. */
 const intentionallyClosed = new WeakSet<ImapFlow>();
@@ -26,8 +39,13 @@ export interface ImapCredentials {
   pass: string;
 }
 
-const newClient = (c: ImapCredentials) =>
-  new ImapFlow({ host: c.host, port: c.port, secure: true, auth: { user: c.user, pass: c.pass }, logger: false });
+const newClient = (c: ImapCredentials) => {
+  const client = new ImapFlow({ host: c.host, port: c.port, secure: true, auth: { user: c.user, pass: c.pass }, logger: false });
+  // An ImapFlow 'error' with no listener is an unhandled EventEmitter error and kills the whole API
+  // (seen: a socket timeout ~1 min after a failed login). Always attach one; watchers add their own too.
+  client.on('error', (err: Error) => logger.warn({ host: c.host, err: err.message }, 'IMAP client error'));
+  return client;
+};
 
 /** Used at connect time so bad credentials fail immediately with a clear message. */
 export async function verifyImapCredentials(c: ImapCredentials): Promise<void> {
@@ -36,6 +54,7 @@ export async function verifyImapCredentials(c: ImapCredentials): Promise<void> {
     await client.connect();
     await client.logout();
   } catch (err) {
+    client.close(); // don't leave a half-open socket behind after a failed login
     const e = err as any;
     throw new Error(`IMAP login to ${c.host}:${c.port} failed: ${e.responseText ?? e.message}`);
   }

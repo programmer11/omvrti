@@ -102,6 +102,14 @@ describe('connections + ingestion', () => {
 
     const badToken = await app.inject({ method: 'POST', url: '/v1/capture/siri', headers: auth('nope'), payload: { text: 'x' } });
     expect(badToken.statusCode).toBe(401);
+
+    // Token in the JSON body instead of a header (iOS Shortcuts fallback)
+    const viaBody = await app.inject({ method: 'POST', url: '/v1/capture/siri', payload: { text: 'Call Sam', token: captureToken } });
+    expect(viaBody.statusCode).toBe(202);
+    const badBodyToken = await app.inject({ method: 'POST', url: '/v1/capture/siri', payload: { text: 'x', token: 'nope' } });
+    expect(badBodyToken.statusCode).toBe(401);
+    const noToken = await app.inject({ method: 'POST', url: '/v1/capture/siri', payload: { text: 'x' } });
+    expect(noToken.statusCode).toBe(401);
   });
 
   it('records the trace for every step', async () => {

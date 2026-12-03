@@ -52,7 +52,7 @@ export const SIGNALS: Record<SignalType, SignalDefinition> = {
   },
   apple_mail: {
     type: 'apple_mail', label: 'Apple Mail', category: 'email', provider: 'apple', authKind: 'credentials', icon: '✉️',
-    description: 'iCloud mail via IMAP IDLE using an app-specific password.',
+    description: 'iCloud or Gmail inbox via IMAP IDLE using an app-specific password.',
   },
   siri: {
     type: 'siri', label: 'Apple Siri', category: 'voice', provider: 'device', authKind: 'device', icon: '🎙️',

@@ -30,6 +30,26 @@ export async function buildApp() {
     requestIdHeader: 'x-request-id',
     genReqId: () => randomBytes(4).toString('hex'),
     disableRequestLogging: true, // replaced by the single-line logger below
+    // Malformed HTTP (e.g. an invisible character pasted into a header) is rejected by Node before
+    // any route runs, so it would otherwise leave no trace. Log why (never the raw bytes: they can
+    // contain tokens) and tell the client in plain words.
+    clientErrorHandler: (error, socket) => {
+      const err = error as unknown as NodeJS.ErrnoException & { reason?: string; rawPacket?: Buffer };
+      // The client simply hung up: nothing malformed, nothing to answer.
+      if (err.code === 'ECONNRESET') return void socket.destroy();
+      // Header NAMES only (values can hold tokens), with hidden characters made visible as JSON escapes.
+      const headerNames = err.rawPacket
+        ?.toString('latin1').split('\r\n\r\n')[0].split('\r\n').slice(1)
+        .map((line) => JSON.stringify(line.split(':')[0]));
+      logger.warn({ code: err.code, reason: err.reason ?? err.message, remote: socket.remoteAddress, headerNames },'Malformed HTTP request rejected before routing (check pasted headers for hidden characters)');
+      if (socket.writable) {
+        // Name the offending header(s) so the user knows exactly what to fix (names are safe; values are not echoed).
+        const bad = headerNames?.filter((n) => !/^"[!#$%&'*+.^_`|~0-9A-Za-z-]+"$/.test(n)) ?? [];
+        const hint = bad.length ? ` Invalid header name(s): ${bad.join(', ')}: remove spaces or hidden characters from the header Key.` : ' Check headers for hidden spaces/line breaks.';
+        const body = JSON.stringify({ error: { code: 'MALFORMED_REQUEST', message: `Malformed HTTP request (${err.code ?? 'parse error'}): ${err.reason ?? err.message}.${hint}`, requestId: 'none' } });
+        socket.end(`HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`);
+      } else socket.destroy();
+    },
   });
 
   // Keep the raw body (needed for Slack HMAC) and parse JSON ourselves for clearer errors.

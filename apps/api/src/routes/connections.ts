@@ -12,7 +12,7 @@ import { ConnectBody, SIGNALS, SignalTypeSchema, type ConnectResponse, type Sign
 import { authenticate } from '../auth';
 import { config } from '../config';
 import { connectors } from '../connectors';
-import { DEFAULT_IMAP_HOST, DEFAULT_IMAP_PORT, verifyImapCredentials } from '../connectors/appleMail';
+import { DEFAULT_IMAP_PORT, imapHostFor, verifyImapCredentials } from '../connectors/appleMail';
 import {
   getConnection,
   listConnectionDtos,
@@ -88,17 +88,18 @@ export async function connectionRoutes(app: FastifyInstance) {
     if (def.authKind === 'credentials') {
       const c = body.credentials;
       if (!c) throw badRequest('Apple Mail needs credentials: { email, appPassword } (or pass demo: true)');
-      const host = c.host ?? DEFAULT_IMAP_HOST;
+      const host = c.host ?? imapHostFor(c.email); // gmail.com → imap.gmail.com, otherwise iCloud
+      const pass = c.appPassword.replace(/\s+/g, ''); // Google shows app passwords as 'abcd efgh ijkl mnop'
       const port = c.port ?? DEFAULT_IMAP_PORT;
       try {
-        await verifyImapCredentials({ host, port, user: c.email, pass: c.appPassword });
+        await verifyImapCredentials({ host, port, user: c.email, pass });
       } catch (err) {
         throw new AppError(400, 'IMAP_LOGIN_FAILED', (err as Error).message);
       }
       await teardownExisting(userId, type, req.log);
       const conn = await upsertConnected({
         userId, type, isDemo: false,
-        accessTokenEncrypted: encrypt(c.appPassword),
+        accessTokenEncrypted: encrypt(pass),
         metadata: { accountId: c.email, accountLabel: c.email, imapHost: host, imapPort: port },
       });
       await trace({ ...t, connectionId: conn.id, stage: 'connection', message: `Apple Mail connected (${c.email})` });
