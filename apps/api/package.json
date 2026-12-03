@@ -10,6 +10,7 @@
     "db:seed": "NODE_ENV=${NODE_ENV:-development} tsx src/scripts/seed.ts",
     "db:reset": "NODE_ENV=${NODE_ENV:-development} tsx src/scripts/migrate.ts --reset",
     "doctor": "NODE_ENV=${NODE_ENV:-development} tsx src/scripts/doctor.ts",
+    "loadtest": "NODE_ENV=${NODE_ENV:-development} tsx src/scripts/loadtest.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },

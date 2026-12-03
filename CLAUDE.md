@@ -16,6 +16,7 @@ npm run dev:mobile     # Expo web :8081
 npm test               # vitest: normalizer unit tests + API tests on real Postgres (omvrti_test)
 npm run typecheck      # tsc in all workspaces (must pass before you finish)
 npm run doctor         # env / DB / provider / webhook diagnostics
+npm run loadtest       # 100-user load test against the running API (docs/LOAD_TEST.md)
 npm run db:reset && npm run db:seed   # clean slate + demo@omvrti.dev / password123
 ```
 Before saying a task is done: `npm run typecheck && npm test` must pass. For mobile changes also

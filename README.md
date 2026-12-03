@@ -13,6 +13,8 @@ for but not built. See [docs/DECISIONS_AND_LIMITATIONS.md](docs/DECISIONS_AND_LI
 | Specification (original + requirement traceability) | [docs/SPECIFICATION.md](docs/SPECIFICATION.md) · [original PDF](docs/original/omvrti-Spec.pdf) |
 | Design: architecture diagram, data flows, database design, stack choices | [docs/DESIGN.md](docs/DESIGN.md) · [original proposal PDF](docs/original/OmvrtiDesign.pdf) |
 | Decisions and known limitations | [docs/DECISIONS_AND_LIMITATIONS.md](docs/DECISIONS_AND_LIMITATIONS.md) |
+| Load test: 100-user target (passed at 100 and 200 users) | [docs/LOAD_TEST.md](docs/LOAD_TEST.md) |
+| Privacy and data-leak to-dos | [docs/PRIVACY_TODO.md](docs/PRIVACY_TODO.md) |
 | AI-native development + code review log | [docs/AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md) · [docs/REVIEW_CHECKLIST.md](docs/REVIEW_CHECKLIST.md) · [CLAUDE.md](CLAUDE.md) |
 | Demo video (2 min, narrated) and live demo script | [docs/demo/omvrti-demo.mp4](docs/demo/omvrti-demo.mp4) · [docs/DEMO.md](docs/DEMO.md) |
 
@@ -28,6 +30,7 @@ cp .env.example .env            # defaults work for local dev
 createdb omvrti                 # once (and `createdb omvrti_test` for tests)
 npm install
 npm run doctor                  # checks env, DB, providers, webhooks, and says how to fix problems
+npm run loadtest                # 100-user load test against the running API → docs/LOAD_TEST.md
 npm run db:seed                 # demo@omvrti.dev / password123 with 8 demo connections + 24 signals
 
 # terminal 1: API on :4000 (auto-migrates, hot reloads)

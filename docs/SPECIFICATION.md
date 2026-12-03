@@ -32,7 +32,7 @@ architecture level only. See [DECISIONS_AND_LIMITATIONS.md](DECISIONS_AND_LIMITA
 
 | ID | Status | Where it is implemented / documented |
 |---|---|---|
-| R1 | ✅ Done | Register/login: `apps/api/src/auth/`, `apps/mobile/src/screens/AuthScreen.tsx`. Connect/disconnect: `apps/api/src/routes/connections.ts`, `SignalHubScreen.tsx`. The 100-user target fits the single-node design (in-process queue, one IMAP connection per Apple Mail user). |
+| R1 | ✅ Done | Register/login: `apps/api/src/auth/`, `apps/mobile/src/screens/AuthScreen.tsx`. Connect/disconnect: `apps/api/src/routes/connections.ts`, `SignalHubScreen.tsx`. **100-user target load-tested: passed at 100 and 200 users** with no lost, duplicated or leaked data ([LOAD_TEST.md](LOAD_TEST.md)). |
 | R2 | ✅ Built · ⚠️ live providers not yet verified | All 8 connectors in `apps/api/src/connectors/` (Slack, Microsoft ×3, Google, Apple Mail, Siri, Android). Demo mode/simulator works for all 8 today. Real Slack/Microsoft/Google need credentials + public URL; untested against live providers. |
 | R3 | ✅ Done | Webhooks (`routes/webhooks.ts`), IMAP IDLE, voice capture endpoint → queue → `ingestion/pipeline.ts` → `captured_signals`. Status badges in the Signal Hub; captured items in the live Feed (polls every 4s). |
 | R4 | ⏸ Deferred (Phase 2) | Headless API + `packages/shared` contracts allow a Teams tab / Glean action as a thin client. Design: [DESIGN.md § Phase 2](DESIGN.md#phase-2-reuse-designed-not-built). |

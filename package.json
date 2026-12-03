@@ -12,6 +12,7 @@
     "db:seed": "npm run db:seed -w @omvrti/api",
     "db:reset": "npm run db:reset -w @omvrti/api",
     "doctor": "npm run doctor -w @omvrti/api",
+    "loadtest": "npm run loadtest -w @omvrti/api --",
     "test": "npm run test -w @omvrti/api",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
