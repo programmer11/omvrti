@@ -192,7 +192,7 @@ The app is built so that most problems can be diagnosed without a debugger:
 | Tool | Where | What it tells you |
 |---|---|---|
 | `npm run doctor` | terminal | env, DB, migrations, which providers are live, whether `PUBLIC_URL` is reachable, redirect URIs to register |
-| **Debug dashboard** | http://localhost:4000/debug | providers, queue stats + recent failures, every active connection with last error, live **ingestion trace** (click a job/request id to filter) |
+| **Debug dashboard** | http://localhost:4000/debug (localhost only unless `DEBUG_ROUTES=true`) | providers, queue stats + recent failures, every active connection with last error, live **ingestion trace** (click a job/request id to filter) |
 | **Request ids** | every response | `x-request-id` header and `error.requestId` in every error body; same `reqId` in API logs and in `/debug?requestId=…` |
 | **Structured errors** | every API error | `{ error: { code, message, requestId, details } }`; validation errors list each bad field; Postgres errors show `DATABASE_ERROR` + SQLSTATE in dev |
 | **App Debug tab** | mobile app | API URL in use (editable at runtime), health check, token expiry, last 50 API calls with status/duration/req id |
@@ -252,12 +252,15 @@ until you Disconnect and Connect them again.
 
 ## AI-native development
 
-- **Research and design:** Claude was used to turn the design doc and spec into the schema, the
-  connector contracts and the provider payload mappings (Graph, Google, Slack Events), and to choose OAuth scopes.
-- **Code generation:** Claude Code scaffolded the monorepo, API, connectors, tests and the Expo app
-  from the two PDFs. It then ran the type checks and test suites and fixed what they found (for example a
-  Postgres parameter-type bug, surfaced by the structured error format).
-- **Code review:** the suggested process is to run `/code-review` in Claude Code (or CodeRabbit / Copilot PR review) on
-  every PR, with a checklist focused on token encryption, webhook signature verification,
-  tenant isolation (`user_id` in every query) and SQL parameterization. `npm test` covers the
-  security-critical paths (HMAC check, capture-token auth, cross-user isolation).
+Full write-up, including every AI review finding and its fix: **[docs/AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md)**.
+
+- **Research and design:** Claude produced the architecture/stack proposal. Claude Code read the spec,
+  asked the human the decisions it couldn't infer, and mapped the provider webhook/OAuth semantics.
+- **Code generation:** Claude Code generated the monorepo, API, 8 connectors, tests and Expo app,
+  verifying each step with `tsc`, `vitest`, a web bundle and live API calls.
+- **AI-ready repo:** [`CLAUDE.md`](CLAUDE.md) gives any AI agent the commands, non-negotiable
+  rules (tenant isolation, parameterized SQL, encrypted tokens, verified webhooks) and debugging tools.
+- **Code review:** a `/code-review` pass found 10 issues, including a critical `.gitignore` problem and an OAuth CSRF.
+  All applicable ones were fixed with regression tests. Every PR now gets **CI** (typecheck + tests on Postgres +
+  web bundle) and a **Claude PR review** against [docs/REVIEW_CHECKLIST.md](docs/REVIEW_CHECKLIST.md)
+  (add the `ANTHROPIC_API_KEY` repo secret to enable it).

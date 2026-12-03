@@ -5,7 +5,7 @@
  * is user-initiated. An OS shortcut posts dictated text to POST /v1/capture/:type with
  * a per-user capture token (see routes/capture.ts). The raw payload is built server side.
  */
-import { randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto'; // sample() only; normalize() must stay pure
 import type { SignalType } from '@omvrti/shared';
 import { pick, toIso, truncate, type Connector } from './types';
 
@@ -13,7 +13,8 @@ export interface VoiceRaw {
   text: string;
   kind: 'note' | 'call_summary';
   occurredAt?: string;
-  clientId?: string;
+  /** Client-supplied id, or one assigned by POST /v1/capture when receiving. Dedupe key. */
+  clientId: string;
   device: 'siri' | 'android_voice';
   receivedAt: string;
   userAgent?: string;
@@ -26,7 +27,7 @@ function voiceConnector(type: 'siri' | 'android_voice'): Connector {
       if (!raw?.text) return null;
       const label = raw.kind === 'call_summary' ? 'Call summary' : 'Voice note';
       return {
-        externalEventId: raw.clientId ?? randomUUID(),
+        externalEventId: raw.clientId ?? null,
         summaryText: truncate(`${label}: ${raw.text}`),
         occurredAt: toIso(raw.occurredAt ?? raw.receivedAt),
       };

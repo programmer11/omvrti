@@ -4,7 +4,7 @@
  * Trigger it by hand with POST /debug/renew.
  */
 import { connectors } from './connectors';
-import { listActive, markError } from './db/connections';
+import { clearError, listActive, markError } from './db/connections';
 import { logger } from './lib/logger';
 import { trace } from './lib/trace';
 
@@ -14,14 +14,17 @@ export async function renewSubscriptions(force = false): Promise<number> {
   let renewed = 0;
   for (const conn of await listActive()) {
     const connector = connectors[conn.signal_type];
-    if (!connector.renew || conn.status !== 'connected') continue;
+    if (!connector.renew) continue;
+    // 'error' connections are always retried: a transient failure (renewal 5xx, webhook setup
+    // during OAuth) must not stop capture forever.
     const exp = conn.metadata.subscriptionExpiresAt ? Date.parse(conn.metadata.subscriptionExpiresAt) : 0;
-    if (!force && exp - Date.now() > RENEW_WINDOW_MS) continue;
+    if (!force && conn.status === 'connected' && exp - Date.now() > RENEW_WINDOW_MS) continue;
     const t = { userId: conn.user_id, connectionId: conn.id, signalType: conn.signal_type };
     try {
       await connector.renew(conn);
       renewed++;
-      await trace({ ...t, stage: 'connection', message: 'Webhook subscription renewed' });
+      if (conn.status === 'error') await clearError(conn.id);
+      await trace({ ...t, stage: 'connection', message: conn.status === 'error' ? 'Recovered: webhook subscription re-created' : 'Webhook subscription renewed' });
     } catch (err) {
       const msg = `Subscription renewal failed: ${(err as Error).message}`;
       await markError(conn.id, msg);

@@ -16,6 +16,8 @@ export const DEFAULT_IMAP_HOST = 'imap.mail.me.com';
 export const DEFAULT_IMAP_PORT = 993;
 
 const watchers = new Map<string, ImapFlow>();
+/** Clients we closed on purpose (disconnect / reconnect): their 'close' must NOT trigger a reconnect. */
+const intentionallyClosed = new WeakSet<ImapFlow>();
 
 export interface ImapCredentials {
   host: string;
@@ -95,9 +97,10 @@ export async function startAppleMailWatcher(conn: ConnectionRow): Promise<void> 
 
   client.on('error', (err: Error) => log.warn({ err }, 'IMAP connection error'));
   client.on('close', async () => {
-    watchers.delete(conn.id);
+    if (watchers.get(conn.id) === client) watchers.delete(conn.id);
+    if (intentionallyClosed.has(client)) return; // stopped by us; don't resurrect
     const fresh = await getConnectionById(conn.id).catch(() => null);
-    if (fresh && fresh.status !== 'disconnected' && !fresh.is_demo) {
+    if (fresh && fresh.status !== 'disconnected' && !fresh.is_demo && !watchers.has(conn.id)) {
       log.info('IMAP connection closed, reconnecting in 30s');
       setTimeout(() => startAppleMailWatcher(fresh).catch((e) => log.error({ err: e }, 'IMAP reconnect failed')), 30_000);
     }
@@ -109,7 +112,8 @@ export async function startAppleMailWatcher(conn: ConnectionRow): Promise<void> 
     log.info({ host: creds.host }, 'IMAP IDLE watcher started');
     await trace({ stage: 'connection', message: 'IMAP IDLE watcher started', userId: conn.user_id, connectionId: conn.id, signalType: 'apple_mail' });
   } catch (err) {
-    watchers.delete(conn.id);
+    intentionallyClosed.add(client); // failed start: report it, don't loop-reconnect
+    if (watchers.get(conn.id) === client) watchers.delete(conn.id);
     const msg = `IMAP watcher failed: ${(err as any).responseText ?? (err as Error).message}`;
     await markError(conn.id, msg);
     log.error({ err }, msg);
@@ -119,7 +123,9 @@ export async function startAppleMailWatcher(conn: ConnectionRow): Promise<void> 
 export async function stopAppleMailWatcher(connectionId: string) {
   const client = watchers.get(connectionId);
   watchers.delete(connectionId);
-  if (client) await client.logout().catch(() => client.close());
+  if (!client) return;
+  intentionallyClosed.add(client);
+  await client.logout().catch(() => client.close());
 }
 
 export async function startAllAppleMailWatchers() {
@@ -160,7 +166,10 @@ export const appleMailConnector: Connector = {
     };
   },
 
-  onConnected: startAppleMailWatcher,
+  async onConnected(conn) {
+    await stopAppleMailWatcher(conn.id); // reconnect with new credentials replaces the old watcher
+    await startAppleMailWatcher(conn);
+  },
   async onDisconnected(conn) {
     await stopAppleMailWatcher(conn.id);
   },

@@ -16,7 +16,9 @@ const empty = (v: unknown) => (v === '' ? undefined : v);
 const opt = z.preprocess(empty, z.string().optional());
 
 const Env = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Fail-safe: a missing NODE_ENV means production (strict secrets, no open debug routes).
+  // Local dev sets NODE_ENV=development in .env (see .env.example) or via the npm scripts.
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
   PORT: z.coerce.number().int().default(4000),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']).default('debug'),
   DATABASE_URL: z.string().default('postgres://localhost:5432/omvrti'),
@@ -48,9 +50,14 @@ const env = parsed.data;
 const isProd = env.NODE_ENV === 'production';
 
 // ---- Hard failures in production, loud warnings in dev -----------------------
+function fatal(msg: string): never {
+  console.error(`\n❌ ${msg}`);
+  console.error(`   NODE_ENV is '${env.NODE_ENV}'${process.env.NODE_ENV ? '' : ' (default when unset)'}. For local development set NODE_ENV=development in .env.\n`);
+  process.exit(1);
+}
 const warnings: string[] = [];
 if (env.JWT_SECRET === 'dev-only-change-me') {
-  if (isProd) throw new Error('JWT_SECRET must be set in production');
+  if (isProd) fatal('JWT_SECRET must be set to a long random value in production.');
   warnings.push('JWT_SECRET is the dev default. Set a random value before sharing this deployment.');
 }
 
@@ -63,7 +70,7 @@ if (env.ENCRYPTION_KEY) {
     process.exit(1);
   }
 } else {
-  if (isProd) throw new Error('ENCRYPTION_KEY must be set in production');
+  if (isProd) fatal('ENCRYPTION_KEY must be set in production (32 random bytes, base64).');
   // Deterministic dev key so stored tokens survive restarts; never use in prod.
   encryptionKey = createHash('sha256').update('omvrti-dev-encryption-key').digest();
   warnings.push('ENCRYPTION_KEY not set. Using an insecure, deterministic dev key.');
@@ -90,6 +97,8 @@ export const config = {
   publicUrl,
   encryptionKey,
   debugRoutes: env.DEBUG_ROUTES ? env.DEBUG_ROUTES === 'true' : !isProd,
+  /** DEBUG_ROUTES explicitly 'true' → allow remote access to /debug; otherwise localhost only. */
+  debugRoutesRemote: env.DEBUG_ROUTES === 'true' && !isProd,
   providers,
   warnings,
 };

@@ -10,6 +10,10 @@ export const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: 10
 
 pool.on('error', (err) => logger.error({ err }, 'Postgres pool error'));
 
+/** Mask values that must never reach logs: encrypted tokens (v1:…) and bcrypt hashes ($2a$…). */
+export const redactParams = (params: unknown[]) =>
+  params.map((p) => (typeof p === 'string' && (/^v1:/.test(p) || /^\$2[aby]\$/.test(p)) ? '[redacted]' : p));
+
 /**
  * Thin query helper. With LOG_LEVEL=trace every SQL statement is logged with its duration,
  * which is the quickest way to see what the API is actually doing.
@@ -18,10 +22,10 @@ export async function query<T extends pg.QueryResultRow = any>(text: string, par
   const started = Date.now();
   try {
     const res = await pool.query<T>(text, params);
-    logger.trace({ sql: text.replace(/\s+/g, ' ').trim(), params, rows: res.rowCount, ms: Date.now() - started }, 'sql');
+    logger.trace({ sql: text.replace(/\s+/g, ' ').trim(), params: redactParams(params), rows: res.rowCount, ms: Date.now() - started }, 'sql');
     return res;
   } catch (err) {
-    logger.error({ err, sql: text.replace(/\s+/g, ' ').trim(), params }, 'SQL error');
+    logger.error({ err, sql: text.replace(/\s+/g, ' ').trim(), params: redactParams(params) }, 'SQL error');
     throw err;
   }
 }

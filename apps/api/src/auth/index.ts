@@ -51,6 +51,7 @@ export async function authenticate(req: FastifyRequest) {
 const attempts = new Map<string, { count: number; resetAt: number }>();
 function throttle(key: string) {
   const now = Date.now();
+  if (attempts.size > 1000) for (const [k, v] of attempts) if (v.resetAt < now) attempts.delete(k);
   const a = attempts.get(key);
   if (!a || a.resetAt < now) {
     attempts.set(key, { count: 1, resetAt: now + 15 * 60_000 });

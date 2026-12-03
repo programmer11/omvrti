@@ -6,3 +6,6 @@ web-build/
 *.log
 .DS_Store
 coverage/
+
+# The parent course repo's .gitignore ignores `lib/` (Python template); our TS lib/ must be tracked.
+!lib/

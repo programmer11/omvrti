@@ -137,6 +137,11 @@ export async function setLastError(id: string, message: string | null): Promise<
   ]);
 }
 
+/** A previously failing connection works again (e.g. subscription renewal succeeded). */
+export async function clearError(id: string): Promise<void> {
+  await query(`UPDATE signal_connections SET status = 'connected', last_error = NULL, updated_at = NOW() WHERE id = $1 AND status <> 'disconnected'`, [id]);
+}
+
 export async function markSynced(id: string): Promise<void> {
   await query(
     `UPDATE signal_connections SET last_synced_at = NOW(),

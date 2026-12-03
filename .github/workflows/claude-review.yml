@@ -1,0 +1,40 @@
+# AI code review on every pull request, using docs/REVIEW_CHECKLIST.md.
+# Setup (once): repo Settings → Secrets and variables → Actions → add ANTHROPIC_API_KEY.
+# Without the secret this job is skipped, not failed.
+name: Claude PR review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Skip notice
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::ANTHROPIC_API_KEY not set; skipping Claude review."
+      - uses: anthropics/claude-code-action@v1
+        if: env.HAS_KEY == 'true'
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            Read CLAUDE.md and docs/REVIEW_CHECKLIST.md first and review the diff against the checklist,
+            in severity order: Security (tenant isolation, SQL parameterization, token encryption,
+            webhook signature verification, capture tokens, OAuth state, debug routes, committed secrets),
+            then Correctness, Debuggability, Tests.
+            Post inline comments only for real, specific problems (file + line + concrete failure scenario + fix).
+            Finish with one summary comment: a verdict (approve / changes requested) and which checklist
+            sections were checked. Do not comment on style that typecheck/tests already enforce.
+          claude_args: "--max-turns 12"

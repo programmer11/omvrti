@@ -28,10 +28,11 @@ export async function signalRoutes(app: FastifyInstance) {
          AND ($2::text IS NULL OR category = $2)
          AND ($3::text IS NULL OR source = $3)
          AND ($4::text IS NULL OR summary_text ILIKE '%' || $4 || '%')
-         AND ($5::timestamptz IS NULL OR occurred_at < $5)
+         -- keyset pagination on (occurred_at, id) so rows sharing a timestamp are never skipped
+         AND ($5::timestamptz IS NULL OR (occurred_at, id) < ($5::timestamptz, COALESCE($6::uuid, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)))
        ORDER BY occurred_at DESC, id DESC
-       LIMIT $6`,
-      [req.user!.id, q.category ?? null, q.source ?? null, q.q ?? null, q.before ?? null, q.limit],
+       LIMIT $7`,
+      [req.user!.id, q.category ?? null, q.source ?? null, q.q ?? null, q.before ?? null, q.beforeId ?? null, q.limit],
     );
     const items = rows.map((r) => ({
       id: r.id,
@@ -43,7 +44,8 @@ export async function signalRoutes(app: FastifyInstance) {
       occurredAt: r.occurred_at,
       capturedAt: r.captured_at,
     }));
-    return { items, nextBefore: items.length === q.limit ? items[items.length - 1]!.occurredAt : null };
+    const last = items.length === q.limit ? items[items.length - 1]! : null;
+    return { items, nextBefore: last?.occurredAt ?? null, nextBeforeId: last?.id ?? null };
   });
 
   app.get('/v1/signals/stats', async (req) => {

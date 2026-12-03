@@ -76,6 +76,9 @@ _Last updated: 2026-12-02_
   `ENCRYPTION_KEY` from `.env`. There is no KMS and no key rotation.
 - Auth is isolated in `apps/api/src/auth/`, so swapping in Clerk/Auth0 later changes one
   module plus the login screen.
+- Connecting an OAuth signal ends on an API-hosted **confirmation page** ("Link account X to Omvrti
+  account Y?"). This guards against OAuth login CSRF, at the cost of one extra click. Pending links
+  are held in memory for 10 minutes, so an API restart mid-flow means clicking Connect again.
 - The design targets **up to 100 users**. Basic login rate limiting is included, but
   no load testing has been done.
 

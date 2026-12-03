@@ -30,7 +30,7 @@ export async function webhookRoutes(app: FastifyInstance) {
     const problem = verifySlackSignature(req);
     if (problem) {
       await trace({ signalType: 'slack', requestId: req.id, stage: 'rejected', message: `Slack webhook rejected: ${problem}` });
-      return reply.code(401).send({ error: problem });
+      return reply.code(401).send({ error: { code: 'WEBHOOK_REJECTED', message: problem, requestId: req.id } });
     }
     const body = req.body as any;
     if (body.type === 'url_verification') return { challenge: body.challenge };

@@ -31,6 +31,21 @@ const typeParam = (params: unknown): SignalType => parse(SignalTypeSchema, (para
 
 export const captureEndpoint = (type: SignalType) => `${config.publicUrl}/v1/capture/${type}`;
 
+/**
+ * Before (re)connecting over a live connection, delete its webhook subscription / stop its
+ * IMAP watcher. Otherwise the old ones are orphaned: they keep running or POSTing
+ * notifications that can no longer be matched.
+ */
+export async function teardownExisting(userId: string, type: SignalType, log?: { warn: (o: object, m: string) => void }) {
+  const existing = await getConnection(userId, type);
+  if (!existing || existing.status === 'disconnected' || existing.is_demo) return;
+  try {
+    await connectors[type].onDisconnected?.(existing);
+  } catch (err) {
+    log?.warn({ err }, 'teardown of previous connection failed (continuing)');
+  }
+}
+
 export async function connectionRoutes(app: FastifyInstance) {
   app.addHook('preHandler', authenticate);
 
@@ -46,6 +61,8 @@ export async function connectionRoutes(app: FastifyInstance) {
     const userId = req.user!.id;
     const providerReady = config.providers[def.provider];
     const t = { userId, signalType: type, requestId: req.id };
+    // OAuth tears down in the callback (after the user confirms); Apple Mail after the new login verifies
+    if (body.demo || !providerReady || def.authKind === 'device') await teardownExisting(userId, type, req.log);
 
     // ---- Demo mode -----------------------------------------------------------------
     if (body.demo || !providerReady) {
@@ -78,6 +95,7 @@ export async function connectionRoutes(app: FastifyInstance) {
       } catch (err) {
         throw new AppError(400, 'IMAP_LOGIN_FAILED', (err as Error).message);
       }
+      await teardownExisting(userId, type, req.log);
       const conn = await upsertConnected({
         userId, type, isDemo: false,
         accessTokenEncrypted: encrypt(c.appPassword),

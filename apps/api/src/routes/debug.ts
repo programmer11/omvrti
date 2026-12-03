@@ -7,17 +7,19 @@
  *   POST /debug/simulate/:type        { email } → push a sample payload for that user
  *   POST /debug/renew                 run the subscription-renewal job now
  *
- * No auth: never enable in production.
+ * No auth, so by default only *direct* localhost requests are served (an ngrok tunnel adds
+ * x-forwarded-for, so tunnelled requests count as remote). Set DEBUG_ROUTES=true to allow
+ * remote access in dev. Never enabled in production.
  */
 import type { FastifyInstance } from 'fastify';
 import { SIGNALS, SignalTypeSchema } from '@omvrti/shared';
-import { configSummary } from '../config';
+import { config, configSummary } from '../config';
 import { connectors } from '../connectors';
 import { appleMailWatcherCount } from '../connectors/appleMail';
 import { getConnection } from '../db/connections';
 import { query } from '../db/pool';
 import { enqueue, ingestQueue } from '../ingestion';
-import { badRequest, notFound, parse } from '../lib/errors';
+import { AppError, badRequest, notFound, parse } from '../lib/errors';
 import { renewSubscriptions } from '../scheduler';
 import { z } from 'zod';
 
@@ -66,7 +68,15 @@ const STAGE_COLOR: Record<string, string> = {
   queued: '#2563eb', received: '#7c3aed', resolved: '#0891b2', connection: '#0d9488', ignored: '#a3a3a3',
 };
 
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
 export async function debugRoutes(app: FastifyInstance) {
+  app.addHook('onRequest', async (req) => {
+    const direct = LOOPBACK.has(req.socket.remoteAddress ?? '') && !req.headers['x-forwarded-for'];
+    if (!direct && !config.debugRoutesRemote) {
+      throw new AppError(403, 'DEBUG_LOCAL_ONLY', 'Debug routes are only served to localhost. Set DEBUG_ROUTES=true in .env to allow remote access (dev only).');
+    }
+  });
   app.get('/debug/state', state);
   app.get('/debug/trace', async (req) => traceRows(parse(TraceQuery, req.query)));
 

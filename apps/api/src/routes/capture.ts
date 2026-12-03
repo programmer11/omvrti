@@ -6,6 +6,7 @@
  * automation. Uses a per-signal capture token, not the user's JWT, so a leaked shortcut
  * can only add voice notes.
  */
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { VoiceCaptureBody } from '@omvrti/shared';
 import type { VoiceRaw } from '../connectors/voice';
@@ -33,7 +34,7 @@ export async function captureRoutes(app: FastifyInstance) {
       text: body.text,
       kind: body.kind ?? 'note',
       occurredAt: body.occurredAt,
-      clientId: body.clientId,
+      clientId: body.clientId ?? randomUUID(), // fixed here so queue retries can't double-insert
       device: type,
       receivedAt: new Date().toISOString(),
       userAgent: req.headers['user-agent'],

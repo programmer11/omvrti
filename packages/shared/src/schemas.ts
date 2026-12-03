@@ -86,15 +86,18 @@ export const FeedQuery = z.object({
   category: CategorySchema.optional(),
   source: SignalTypeSchema.optional(),
   q: z.string().trim().min(1).optional(),
-  /** ISO timestamp: return items with occurred_at strictly before this (pagination) */
+  /** Pagination cursor = (occurred_at, id) of the last item seen; pass both (from nextBefore/nextBeforeId). */
   before: z.string().datetime({ offset: true }).optional(),
+  beforeId: z.string().uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
 export type FeedQuery = z.input<typeof FeedQuery>;
 
 export interface FeedResponse {
   items: CapturedSignal[];
+  /** Cursor for the next page: pass as `before` + `beforeId`. null = no more items. */
   nextBefore: string | null;
+  nextBeforeId: string | null;
 }
 
 // ---- Voice capture (Siri Shortcut / Android automation) ----------------------------

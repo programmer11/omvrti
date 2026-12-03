@@ -16,14 +16,14 @@ export function FeedScreen() {
   const [category, setCategory] = useState<Category | undefined>();
   const [q, setQ] = useState('');
   const [older, setOlder] = useState<CapturedSignal[]>([]);
-  const [nextBefore, setNextBefore] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<{ before: string; beforeId: string } | null>(null);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const { data, error, loading, refresh } = usePolling(
     async () => {
       const res = await api.feed({ category, q: q || undefined, limit: 30 });
-      if (!older.length) setNextBefore(res.nextBefore);
+      if (!older.length) setCursor(res.nextBefore && res.nextBeforeId ? { before: res.nextBefore, beforeId: res.nextBeforeId } : null);
       return res;
     },
     4000,
@@ -31,18 +31,17 @@ export function FeedScreen() {
   );
 
   const loadMore = async () => {
-    const before = older.length ? older[older.length - 1]!.occurredAt : nextBefore;
-    if (!before) return;
+    if (!cursor) return;
     try {
-      const res = await api.feed({ category, q: q || undefined, before, limit: 30 });
+      const res = await api.feed({ category, q: q || undefined, ...cursor, limit: 30 });
       setOlder((o) => [...o, ...res.items]);
-      setNextBefore(res.nextBefore);
+      setCursor(res.nextBefore && res.nextBeforeId ? { before: res.nextBefore, beforeId: res.nextBeforeId } : null);
     } catch (err) {
       setLoadMoreError(errorText(err));
     }
   };
 
-  const resetPaging = () => { setOlder([]); setNextBefore(null); };
+  const resetPaging = () => { setOlder([]); setCursor(null); };
   const seen = new Set<string>();
   const items = [...(data?.items ?? []), ...older].filter((i) => (seen.has(i.id) ? false : (seen.add(i.id), true)));
 
@@ -83,7 +82,7 @@ export function FeedScreen() {
             </Text>
           ) : undefined
         }
-        ListFooterComponent={nextBefore ? <Button variant="ghost" title="Load older" onPress={loadMore} /> : undefined}
+        ListFooterComponent={cursor ? <Button variant="ghost" title="Load older" onPress={loadMore} /> : undefined}
         renderItem={({ item }) => {
           const def = SIGNALS[item.source];
           const open = expanded === item.id;
