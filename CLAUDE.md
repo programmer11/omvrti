@@ -17,6 +17,7 @@ npm test               # vitest: normalizer unit tests + API tests on real Postg
 npm run typecheck      # tsc in all workspaces (must pass before you finish)
 npm run doctor         # env / DB / provider / webhook diagnostics
 npm run loadtest       # 100-user load test against the running API (docs/LOAD_TEST.md)
+npm run build:web      # static web app → apps/mobile/dist (set EXPO_PUBLIC_API_URL)
 npm run db:reset && npm run db:seed   # clean slate + demo@omvrti.dev / password123
 ```
 Before saying a task is done: `npm run typecheck && npm test` must pass. For mobile changes also
@@ -59,6 +60,8 @@ run `cd apps/mobile && npx expo export --platform web --output-dir /tmp/omvrti-w
 - The ingestion queue is in-process: use `ingestQueue.drain()` in tests before asserting on the DB.
 - Expo SDK is newer than most model training data: read `apps/mobile/AGENTS.md` and use `npx expo install`.
 - The mobile app intentionally uses a simple tab switcher, not Expo Router.
+- Deployment: `Dockerfile` (API) + `render.yaml`; see docs/DEPLOY.md. `tsx` is a runtime dependency
+  (the API runs TS directly), so keep it in `dependencies`. Run one API instance only (in-process queue).
 
 ## Code review
 Checklist: [docs/REVIEW_CHECKLIST.md](docs/REVIEW_CHECKLIST.md). PRs are reviewed by CI

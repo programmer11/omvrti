@@ -33,3 +33,31 @@ jobs:
         run: npm test
       - name: Mobile web bundle builds
         run: cd apps/mobile && CI=1 npx expo export --platform web --output-dir /tmp/omvrti-web
+
+  docker:
+    # Builds the production API image and checks it starts, migrates and answers /health.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: omvrti
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -t omvrti-api .
+      - name: Start in production mode and check /health
+        run: |
+          docker run -d --name api --network host \
+            -e DATABASE_URL=postgres://postgres:postgres@localhost:5432/omvrti \
+            -e JWT_SECRET="$(openssl rand -base64 32)" \
+            -e ENCRYPTION_KEY="$(openssl rand -base64 32)" \
+            -e PUBLIC_URL=https://api.example.test -e APP_URL=https://app.example.test \
+            omvrti-api
+          for i in $(seq 1 30); do curl -sf localhost:4000/health && exit 0; sleep 1; done
+          docker logs api; exit 1

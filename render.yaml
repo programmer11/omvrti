@@ -1,0 +1,68 @@
+# Render Blueprint: API + Postgres + web app in one click.
+# Render dashboard → New → Blueprint → pick this repo. Full guide: docs/DEPLOY.md
+#
+# Render asks for the `sync: false` values when you create the Blueprint. With the service names
+# below they are normally:
+#   PUBLIC_URL           https://omvrti-api.onrender.com
+#   APP_URL              https://omvrti-web.onrender.com
+#   EXPO_PUBLIC_API_URL  https://omvrti-api.onrender.com
+# If Render gives a service a different URL (name already taken), update the values afterwards.
+
+services:
+  - type: web
+    name: omvrti-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # Starter is always on. The free plan sleeps after 15 minutes idle, which drops live
+    # mail connections and makes the first Siri capture after a pause time out.
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_URL
+        fromDatabase:
+          name: omvrti-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY # Render generates a random base64 256-bit value: exactly what the API expects
+        generateValue: true
+      - key: PUBLIC_URL
+        sync: false
+      - key: APP_URL
+        sync: false
+      # Optional live providers. Leave empty to run those signals in demo mode.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SLACK_CLIENT_ID
+        sync: false
+      - key: SLACK_CLIENT_SECRET
+        sync: false
+      - key: SLACK_SIGNING_SECRET
+        sync: false
+      - key: MICROSOFT_CLIENT_ID
+        sync: false
+      - key: MICROSOFT_CLIENT_SECRET
+        sync: false
+
+  - type: web
+    name: omvrti-web
+    runtime: static
+    buildCommand: npm ci && npm run build:web
+    staticPublishPath: apps/mobile/dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: EXPO_PUBLIC_API_URL # read at build time; redeploy the web app after changing it
+        sync: false
+
+databases:
+  - name: omvrti-db
+    databaseName: omvrti
+    # Free Postgres on Render is deleted after 30 days. Pick a paid plan to keep data.
+    plan: free

@@ -1,5 +1,5 @@
 import { buildApp } from './app';
-import { config } from './config';
+import { config, configSummary } from './config';
 import { startAllAppleMailWatchers } from './connectors/appleMail';
 import { migrate } from './db/migrate';
 import { pool } from './db/pool';
@@ -12,7 +12,7 @@ async function main() {
     await pool.query('SELECT 1');
   } catch (err) {
     logger.fatal(
-      `Cannot connect to Postgres at ${config.DATABASE_URL}: ${(err as Error).message}\n` +
+      `Cannot connect to Postgres at ${configSummary().databaseUrl}: ${(err as Error).message}\n` +
         '  → Is Postgres.app running? Does the database exist? (createdb omvrti)  Run `npm run doctor` for a full check.',
     );
     process.exit(1);

@@ -13,6 +13,7 @@ for but not built. See [docs/DECISIONS_AND_LIMITATIONS.md](docs/DECISIONS_AND_LI
 | Specification (original + requirement traceability) | [docs/SPECIFICATION.md](docs/SPECIFICATION.md) · [original PDF](docs/original/omvrti-Spec.pdf) |
 | Design: architecture diagram, data flows, database design, stack choices | [docs/DESIGN.md](docs/DESIGN.md) · [original proposal PDF](docs/original/OmvrtiDesign.pdf) |
 | Decisions and known limitations | [docs/DECISIONS_AND_LIMITATIONS.md](docs/DECISIONS_AND_LIMITATIONS.md) |
+| Deploying: Render Blueprint, Docker, env vars, provider setup | [docs/DEPLOY.md](docs/DEPLOY.md) |
 | Load test: 100-user target (passed at 100 and 200 users) | [docs/LOAD_TEST.md](docs/LOAD_TEST.md) |
 | Privacy and data-leak to-dos | [docs/PRIVACY_TODO.md](docs/PRIVACY_TODO.md) |
 | AI-native development + code review log | [docs/AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md) · [docs/REVIEW_CHECKLIST.md](docs/REVIEW_CHECKLIST.md) · [CLAUDE.md](CLAUDE.md) |

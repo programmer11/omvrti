@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.expo
+**/.DS_Store
+**/*.log
+.env
+.env.*
+!.env.example
+.git
+.github
+.vscode
+docs
+apps/mobile/assets
+apps/api/test
+coverage

@@ -8,6 +8,8 @@
     "dev": "npm run dev -w @omvrti/api",
     "dev:api": "npm run dev -w @omvrti/api",
     "dev:mobile": "npm run web -w @omvrti/mobile",
+    "start:api": "npm run start -w @omvrti/api",
+    "build:web": "npm run build:web -w @omvrti/mobile",
     "db:migrate": "npm run db:migrate -w @omvrti/api",
     "db:seed": "npm run db:seed -w @omvrti/api",
     "db:reset": "npm run db:reset -w @omvrti/api",
